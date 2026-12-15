@@ -1,0 +1,112 @@
+rules_version='2';
+service cloud.firestore{
+match /databases/{d}/documents{
+
+function admin(){
+  return request.auth!=null
+    &&exists(/databases/$(d)/documents/users/$(request.auth.uid))
+    &&get(/databases/$(d)/documents/users/$(request.auth.uid)).data.role=='superadmin';
+}
+function comp(id){return get(/databases/$(d)/documents/competitions/$(id)).data;}
+function owns(id){return request.auth!=null&&(comp(id).ownerId==request.auth.uid||admin());}
+function isMod(id){return request.auth!=null&&request.auth.uid in comp(id).get('mods',{});}
+function mp(id,k){return isMod(id)&&comp(id).mods[request.auth.uid].get(k,false)==true;}
+function myTeam(id){return isMod(id)?comp(id).mods[request.auth.uid].get('team',null):null;}
+
+match /users/{uid}{
+  allow read:if request.auth!=null&&(request.auth.uid==uid||admin());
+  allow create:if request.auth!=null&&request.auth.uid==uid&&request.resource.data.role in ['organizer','player','viewer'];
+  allow update:if request.auth!=null&&((request.auth.uid==uid&&request.resource.data.role==resource.data.role)||admin());
+  allow delete:if admin();
+
+  match /sponsors/{s}{
+    allow read:if true;
+    allow write:if request.auth!=null&&request.auth.uid==uid;
+  }
+}
+
+match /competitions/{id}{
+  allow read:if true;
+  allow create:if request.auth!=null&&request.resource.data.ownerId==request.auth.uid&&get(/databases/$(d)/documents/users/$(request.auth.uid)).data.role in ['organizer','superadmin'];
+  allow update:if request.auth!=null&&(resource.data.ownerId==request.auth.uid||admin());
+  allow update:if mp(id,'tournament')&&!request.resource.data.diff(resource.data).affectedKeys().hasAny(['mods','ownerId','followers','followerInfo','views']);
+  allow update:if request.auth!=null
+    &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followers','followerInfo'])
+    &&request.resource.data.followers.size()<=resource.data.followers.size()+1;
+  allow update:if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])&&request.resource.data.views==resource.data.get('views',0)+1;
+  allow delete:if request.auth!=null&&resource.data.ownerId==request.auth.uid;
+
+  match /messages/{m}{
+    allow read:if true;
+    allow create:if request.auth!=null&&request.resource.data.uid==request.auth.uid&&request.resource.data.text.size()>0&&request.resource.data.text.size()<=500;
+    allow delete:if request.auth!=null&&resource.data.uid==request.auth.uid;
+  }
+
+  match /matches/{mt}{
+    allow update:if request.auth!=null&&resource.data.status!='done'
+      &&(mp(id,'result')||(myTeam(id)!=null&&(resource.data.homeId==myTeam(id)||resource.data.awayId==myTeam(id))));
+  }
+
+  match /posts/{p}{
+    allow create,delete:if mp(id,'media');
+    allow update:if request.auth!=null
+      &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes','cc'])
+      &&request.resource.data.get('likes',[]).size()<=resource.data.get('likes',[]).size()+1
+      &&request.resource.data.get('cc',0)<=resource.data.get('cc',0)+1;
+
+    match /comments/{cm}{
+      allow read:if true;
+      allow create:if request.auth!=null
+        &&request.resource.data.uid==request.auth.uid
+        &&request.resource.data.text.size()>0&&request.resource.data.text.size()<=500
+        &&comp(id).get('allowComments',true)!=false;
+      allow delete:if request.auth!=null&&(resource.data.uid==request.auth.uid||owns(id)||mp(id,'media'));
+    }
+  }
+
+  match /registrations/{r}{
+    allow create:if comp(id).get('regOpen',false)==true;
+  }
+
+  match /sponsors/{s}{
+    allow read:if true;
+    allow write:if request.auth!=null&&(owns(id)||mp(id,'tournament'));
+  }
+
+  match /polls/{p}{
+    allow read:if true;
+    allow write:if request.auth!=null&&(owns(id)||mp(id,'tournament'));
+  }
+
+  match /{sub}/{doc}{
+    allow read:if sub!='registrations'||owns(id)||mp(id,'tournament');
+    allow write:if request.auth!=null&&(owns(id)||mp(id,'tournament'));
+  }
+}
+
+match /supportChats/{uid}{
+  allow read:if request.auth!=null&&(request.auth.uid==uid||admin());
+  allow create:if request.auth!=null&&request.auth.uid==uid&&request.resource.data.uid==uid;
+  allow update:if request.auth!=null&&(request.auth.uid==uid||admin());
+  allow delete:if admin();
+  match /messages/{m}{
+    allow read:if request.auth!=null&&(request.auth.uid==uid||admin());
+    allow create:if request.auth!=null
+      &&((request.auth.uid==uid&&(request.resource.data.from=='user'||request.resource.data.from=='bot'))||(admin()&&request.resource.data.from=='admin'))
+      &&request.resource.data.text is string&&request.resource.data.text.size()>0&&request.resource.data.text.size()<=5000;
+    allow delete:if admin();
+  }
+}
+
+match /organizers/{id}{
+  allow read:if true;
+  allow write:if request.auth!=null&&(request.auth.uid==id||admin());
+  allow update:if request.auth!=null
+    &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followers'])
+    &&request.resource.data.followers.size()<=resource.data.get('followers',[]).size()+1;
+}
+match /activity/{id}{allow read:if true;allow create:if request.auth!=null;}
+match /notifications/{id}{allow read:if true;allow create,delete:if admin();}
+match /adminLogs/{id}{allow read,create:if admin();}
+
+}}
