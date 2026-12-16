@@ -137,13 +137,13 @@ if(typeof document!=="undefined"&&!document.getElementById("ad-css")){
 
 const roleLabel=(r:string,t:Record<string,string>)=>{
   if(r==="superadmin")return "Super Admin";
-  if(r==="organizer")return t.rOrg;
-  if(r==="player")return t.rPlayer;
-  if(r==="viewer")return t.rView;
-  return r;
+  if(r==="organizer")return t.rOrg||"Organizer";
+  if(r==="player")return t.rPlayer||"Player";
+  if(r==="viewer")return t.rView||"Viewer";
+  return r||"";
 };
 const statusLabel=(s:string|undefined,t:Record<string,string>)=>
-  s==="run"?t.sRun:s==="done"?t.sDone:t.prep;
+  s==="run"?(t.sRun||"Live"):s==="done"?(t.sDone||"Done"):(t.prep||"Prep");
 
 export default function Admin(){
   const {t}=useLang();
@@ -303,7 +303,7 @@ export default function Admin(){
     </nav>
 
     <div className="ad-body">
-      {tab==="h"&&<Overview stats={stats} users={activeUsers} comps={comps} spStats={spStats} spBusy={spBusy} onRefresh={reloadSponsors}/>}
+      {tab==="h"&&<Overview stats={stats} users={activeUsers} comps={comps} spStats={spStats} spBusy={spBusy} onRefresh={reloadSponsors} t={t}/>}
       {tab==="c"&&<Competitions list={filteredComps} q={qC} setQ={setQC} onStatus={setStatus} t={t}/>}
       {tab==="u"&&<Users list={filteredUsers} q={qU} setQ={setQU} roleF={roleF} setRoleF={setRoleF} onRole={setRole} onSuspend={setSuspend} onDelete={wipeUser} wipeBusy={wipeBusy} t={t}/>}
       {tab==="n"&&<Notifs nots={nots} nt={nt} setNt={setNt} nb={nb} setNb={setNb} mode={notifMode} setMode={setNotifMode} targetUid={targetUid} setTargetUid={setTargetUid} targetQ={targetQ} setTargetQ={setTargetQ} targetMatches={targetMatches} sendN={sendN} delN={delN} t={t}/>}
@@ -332,11 +332,11 @@ function Denied(){
   </div>;
 }
 
-function Overview({stats,users,comps,spStats,spBusy,onRefresh}:{
+function Overview({stats,users,comps,spStats,spBusy,onRefresh,t}:{
   stats:{users:number;tournaments:number;notifications:number;recentUsers:number;recentComps:number};
   users:Us[];comps:Cp[];
   spStats:{total:number;imp:number;clk:number;top:Sp[]};
-  spBusy:boolean;onRefresh:()=>void;
+  spBusy:boolean;onRefresh:()=>void;t:Record<string,string>;
 }){
   return <>
     <div className="ad-stat-grid">
@@ -383,7 +383,7 @@ function Overview({stats,users,comps,spStats,spBusy,onRefresh}:{
               <b>{u.name}{u.region?<small style={{display:"inline",color:"#94a3b8",fontWeight:600,marginLeft:6}}>· {u.region}</small>:null}</b>
               <small>{u.email}</small>
             </div>
-            <span className="ad-badge super">{roleLabel(u.role,{}).slice(0,10)}</span>
+            <span className="ad-badge super">{String(roleLabel(u.role,t)||"").slice(0,10)}</span>
           </div>)}
         </div>}
     </div>
@@ -398,7 +398,7 @@ function Overview({stats,users,comps,spStats,spBusy,onRefresh}:{
               <b>{c.name}</b>
               <small>{c.organizerName||"—"}</small>
             </div>
-            <span className={"ad-badge "+((c.status as string)||"prep")}>{statusLabel(c.status,{prep:"Prep",run:"Live",done:"Done"} as Record<string,string>)}</span>
+            <span className={"ad-badge "+((c.status as string)||"prep")}>{statusLabel(c.status,t)}</span>
           </div>)}
         </div>}
     </div>
@@ -571,4 +571,4 @@ function Empty({label}:{label:string}){
     <b>{label}</b>
     <small>Nothing to show yet</small>
   </div>;
-        }
+}
