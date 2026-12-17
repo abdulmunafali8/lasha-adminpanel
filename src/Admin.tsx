@@ -6,6 +6,8 @@ import {useLang} from "./i18n";
 import {useLive} from "./hooks";
 import SupportInbox from "./SupportInbox";
 
+const APP_URL="https://lasha-elite.vercel.app";
+
 type Ts={toMillis():number}|undefined;
 const when=(x:Ts)=>x?new Date(x.toMillis()).toLocaleString():"";
 const ago=(x:Ts)=>{
@@ -147,7 +149,7 @@ const ADMIN_CSS=`
 
 .ad-time{font-size:.72rem;font-weight:700;color:#94a3b8;flex:none;min-width:36px;text-align:right}
 
-.ad-btn{height:38px;border-radius:10px;border:1px solid #e3e8f2;background:#fff;color:#10224d;font:inherit;font-weight:700;font-size:.86rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:0 12px;transition:all .12s;flex:none}
+.ad-btn{height:38px;border-radius:10px;border:1px solid #e3e8f2;background:#fff;color:#10224d;font:inherit;font-weight:700;font-size:.86rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:0 12px;transition:all .12s;flex:none;text-decoration:none}
 .ad-btn:hover{border-color:#cbd5e1;background:#f8fafc}
 .ad-btn.primary{background:#10224d;color:#fff;border-color:#10224d}
 .ad-btn.primary:hover{background:#1e3a8a}
@@ -317,13 +319,13 @@ if(typeof document!=="undefined"&&!document.getElementById("ad-css")){
 
 const roleLabel=(r:string,t:Record<string,string>)=>{
   if(r==="superadmin")return "Super Admin";
-  if(r==="organizer")return t.rOrg;
-  if(r==="player")return t.rPlayer;
-  if(r==="viewer")return t.rView;
-  return r;
+  if(r==="organizer")return t.rOrg||"Organizer";
+  if(r==="player")return t.rPlayer||"Player";
+  if(r==="viewer")return t.rView||"Viewer";
+  return r||"—";
 };
 const statusLabel=(s:string|undefined,t:Record<string,string>)=>
-  s==="run"?t.sRun:s==="done"?t.sDone:t.prep;
+  s==="run"?(t.sRun||"In progress"):s==="done"?(t.sDone||"Finished"):(t.prep||"In preparation");
 
 const logMeta=(a:string)=>{
   if(a==="aDelUser")return{bg:"#fdecea",fg:"#b3261e",icon:I.trash};
@@ -456,11 +458,11 @@ export default function Admin(){
 
   const tabs:[Tab,string,string,number|undefined][]=[
     ["h","Overview",I.grid,undefined],
-    ["c",t.compsTab,I.trophy,comps.length],
-    ["u",t.users,I.users,activeUsers.length],
-    ["n",t.notifs,I.bell,nots.length],
-    ["s",t.spInbox,I.chat,undefined],
-    ["l",t.logs,I.list,undefined],
+    ["c",t.compsTab||"Competitions",I.trophy,comps.length],
+    ["u",t.users||"Users",I.users,activeUsers.length],
+    ["n",t.notifs||"Notifications",I.bell,nots.length],
+    ["s",t.spInbox||"Support inbox",I.chat,undefined],
+    ["l",t.logs||"Activity logs",I.list,undefined],
   ];
 
   return(<div className="ad">
@@ -473,7 +475,9 @@ export default function Admin(){
           <h1>LASHA Admin</h1>
           <small>{user.email}</small>
         </div>
-        <a className="ad-back" href="#/" aria-label="Back"><Ico d={I.back}/></a>
+        <a className="ad-back" href={APP_URL} target="_blank" rel="noopener noreferrer" aria-label="Open main app" title="Open main app">
+          <Ico d={I.external}/>
+        </a>
       </div>
     </header>
 
@@ -579,7 +583,7 @@ function Overview({stats,users,comps,logs,spStats,spBusy,onRefresh,onNav,t}:{
           <div className="ad-card">
             <div className="ad-card-head"><h3><Ico d={I.zap} s={18}/>Quick Actions</h3></div>
             <div className="ad-qa-stack">
-              <a className="ad-qa purple" href="#/create"><Ico d={I.trophy} s={17}/>Create Tournament</a>
+              <a className="ad-qa purple" href={`${APP_URL}/#/organize`} target="_blank" rel="noopener noreferrer"><Ico d={I.trophy} s={17}/>Create Tournament</a>
               <button type="button" className="ad-qa pink" onClick={()=>onNav("n")}><Ico d={I.send} s={17}/>Send Notification</button>
               <button type="button" className="ad-qa navy" onClick={()=>onNav("u")}><Ico d={I.users} s={17}/>Manage Users</button>
               <button type="button" className="ad-qa green" onClick={()=>onNav("l")}><Ico d={I.list} s={17}/>View Logs</button>
@@ -592,7 +596,7 @@ function Overview({stats,users,comps,logs,spStats,spBusy,onRefresh,onNav,t}:{
               <b>LASHA ELITE</b>
               <div className="sub">EFOOTBALL LEAGUE</div>
               <small>Play • Compete • Win</small>
-              <a className="join" href="#/">Join Now <Ico d={I.arrowRight} s={11}/></a>
+              <a className="join" href={APP_URL} target="_blank" rel="noopener noreferrer">Join Now <Ico d={I.arrowRight} s={11}/></a>
             </div>
           </div>
         </div>
@@ -608,7 +612,7 @@ function Overview({stats,users,comps,logs,spStats,spBusy,onRefresh,onNav,t}:{
           </div>
           {comps.length===0?<Empty label="No tournaments yet"/>:
             <div className="ad-list">{comps.slice(0,3).map(c=>(
-              <a key={c.id} className="ad-tour-row" href={`#/competition/${c.id}`}>
+              <a key={c.id} className="ad-tour-row" href={`${APP_URL}/#/competition/${c.id}`} target="_blank" rel="noopener noreferrer">
                 <div className="ad-tour-left">
                   <span className="ad-tour-icon"><Ico d={I.gamepad} s={16}/></span>
                   <b>{c.name}</b>
@@ -670,12 +674,12 @@ function MiniStat({tone,icon,bg,label,value}:{tone:"p"|"b"|"g";icon:string;bg:st
 function Competitions({list,q,setQ,onStatus,t}:{list:Cp[];q:string;setQ:(s:string)=>void;onStatus:(c:Cp,v:string)=>void;t:Record<string,string>}){
   return (
     <div className="ad-card">
-      <h3><Ico d={I.trophy} s={18}/>{t.compsTab}<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{list.length}</span></h3>
+      <h3><Ico d={I.trophy} s={18}/>{t.compsTab||"Competitions"}<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{list.length}</span></h3>
       <div className="ad-search">
         <span className="ic"><Ico d={I.search} s={18}/></span>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search competition or organizer…"/>
       </div>
-      {list.length===0?<Empty label={t.none}/>:
+      {list.length===0?<Empty label={t.none||"Nothing here yet"}/>:
         <div className="ad-list">{list.map(c=>
           <div key={c.id} className="ad-row">
             <span className="ad-av"><Ico d={I.trophy} s={18}/></span>
@@ -685,9 +689,11 @@ function Competitions({list,q,setQ,onStatus,t}:{list:Cp[];q:string;setQ:(s:strin
             </div>
             <div className="act-group">
               <select className="ad-select" value={(c.status as string)||"prep"} onChange={e=>onStatus(c,e.target.value)}>
-                <option value="prep">{t.prep}</option><option value="run">{t.sRun}</option><option value="done">{t.sDone}</option>
+                <option value="prep">{t.prep||"In preparation"}</option>
+                <option value="run">{t.sRun||"In progress"}</option>
+                <option value="done">{t.sDone||"Finished"}</option>
               </select>
-              <a className="ad-btn icon" href={`#/competition/${c.id}`} title="Open" aria-label="Open"><Ico d={I.external} s={16}/></a>
+              <a className="ad-btn icon" href={`${APP_URL}/#/competition/${c.id}`} target="_blank" rel="noopener noreferrer" title="Open in main app" aria-label="Open"><Ico d={I.external} s={16}/></a>
             </div>
           </div>)}
         </div>}
@@ -701,10 +707,16 @@ function Users({list,q,setQ,roleF,setRoleF,onRole,onSuspend,onDelete,wipeBusy,t}
   onRole:(u:Us,v:string)=>void;onSuspend:(u:Us,v:boolean)=>void;onDelete:(u:Us)=>void;
   wipeBusy:string;t:Record<string,string>;
 }){
-  const filters:[RoleFilter,string][]=[["all","All"],["organizer",t.rOrg],["player",t.rPlayer],["viewer",t.rView],["suspended","Suspended"]];
+  const filters:[RoleFilter,string][]=[
+    ["all","All"],
+    ["organizer",t.rOrg||"Organizer"],
+    ["player",t.rPlayer||"Player"],
+    ["viewer",t.rView||"Viewer"],
+    ["suspended","Suspended"],
+  ];
   return (
     <div className="ad-card">
-      <h3><Ico d={I.users} s={18}/>{t.users}<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{list.length}</span></h3>
+      <h3><Ico d={I.users} s={18}/>{t.users||"Users"}<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{list.length}</span></h3>
       <div className="ad-search">
         <span className="ic"><Ico d={I.search} s={18}/></span>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search name, email or region…"/>
@@ -712,7 +724,7 @@ function Users({list,q,setQ,roleF,setRoleF,onRole,onSuspend,onDelete,wipeBusy,t}
       <div className="ad-filter-row">
         {filters.map(([k,l])=><button key={k} type="button" className={"ad-filter"+(roleF===k?" on":"")} onClick={()=>setRoleF(k)}>{l}</button>)}
       </div>
-      {list.length===0?<Empty label={t.none}/>:
+      {list.length===0?<Empty label={t.none||"Nothing here yet"}/>:
         <div className="ad-list">{list.map(u=>
           <div key={u.id} className="ad-row">
             <span className="ad-av">{(u.name||"?").slice(0,2).toUpperCase()}</span>
@@ -723,7 +735,9 @@ function Users({list,q,setQ,roleF,setRoleF,onRole,onSuspend,onDelete,wipeBusy,t}
             <div className="act-group">
               {u.role==="superadmin"?<span className="ad-badge super">SUPER</span>:
                 <select className="ad-select" value={u.role} onChange={e=>onRole(u,e.target.value)}>
-                  <option value="organizer">{t.rOrg}</option><option value="player">{t.rPlayer}</option><option value="viewer">{t.rView}</option>
+                  <option value="organizer">{t.rOrg||"Organizer"}</option>
+                  <option value="player">{t.rPlayer||"Player"}</option>
+                  <option value="viewer">{t.rView||"Viewer"}</option>
                 </select>}
               {u.role!=="superadmin"&&<>
                 <button type="button" className="ad-btn icon" title={u.suspended?"Reactivate":"Suspend"} onClick={()=>onSuspend(u,!u.suspended)}><Ico d={u.suspended?I.undo:I.block} s={16}/></button>
@@ -774,7 +788,7 @@ function Notifs({nots,nt,setNt,nb,setNb,mode,setMode,targetUid,setTargetUid,targ
 
       <div className="ad-card">
         <h3><Ico d={I.bell} s={18}/>Sent notifications<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{nots.length}</span></h3>
-        {nots.length===0?<Empty label={t.none}/>:
+        {nots.length===0?<Empty label={t.none||"Nothing here yet"}/>:
           <div className="ad-list">{nots.map(n=>
             <div key={n.id} className="ad-row">
               <div className="grow">
@@ -795,7 +809,7 @@ function Logs({logs,acts,t}:{logs:Lg[];acts:Ac[];t:Record<string,string>}){
     <>
       <div className="ad-card">
         <h3><Ico d={I.list} s={18}/>Admin actions<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{logs.length}</span></h3>
-        {logs.length===0?<Empty label={t.none}/>:
+        {logs.length===0?<Empty label={t.none||"Nothing here yet"}/>:
           <div className="ad-list">{logs.map(l=>
             <div key={l.id} className="ad-row">
               <div className="grow">
@@ -809,7 +823,7 @@ function Logs({logs,acts,t}:{logs:Lg[];acts:Ac[];t:Record<string,string>}){
 
       <div className="ad-card">
         <h3><Ico d={I.trophy} s={18}/>Match results<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{acts.length}</span></h3>
-        {acts.length===0?<Empty label={t.none}/>:
+        {acts.length===0?<Empty label={t.none||"Nothing here yet"}/>:
           <div className="ad-list">{acts.map(a=>
             <div key={a.id} className="ad-row">
               <span className="ad-av">⚽</span>
