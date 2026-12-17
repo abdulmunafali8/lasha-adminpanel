@@ -27,6 +27,7 @@ type Tab="h"|"c"|"u"|"n"|"s"|"l";
 type RoleFilter="all"|"organizer"|"player"|"viewer"|"suspended";
 
 const ADMIN_CSS=`
+/* ============ BASE LAYOUT ============ */
 .ad{min-height:100vh;background:#f3f5fa;color:#0f1b33;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .ad *{box-sizing:border-box}
 .ad-head{background:linear-gradient(135deg,#0b1a3d 0%,#10224d 55%,#2a4a8f 100%);color:#fff;padding:20px 16px 18px;box-shadow:0 4px 16px rgba(11,26,61,.25)}
@@ -36,6 +37,7 @@ const ADMIN_CSS=`
 .ad-head small{display:block;color:#cbd3ea;font-size:.78rem;font-weight:600;margin-top:2px}
 .ad-back{margin-left:auto;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:12px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;text-decoration:none}
 .ad-back:hover{background:rgba(255,255,255,.24)}
+
 .ad-tabs{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #e3e8f2;padding:10px 16px;box-shadow:0 2px 8px rgba(16,34,77,.06);display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .ad-tabs::-webkit-scrollbar{display:none}
 .ad-tab{flex:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid #e3e8f2;background:#fff;color:#475569;font:inherit;font-weight:700;font-size:.92rem;cursor:pointer;transition:all .15s}
@@ -43,8 +45,8 @@ const ADMIN_CSS=`
 .ad-tab.on{background:#10224d;color:#fff;border-color:#10224d;box-shadow:0 4px 12px rgba(16,34,77,.28)}
 .ad-tab .num{background:rgba(255,255,255,.18);color:inherit;border-radius:999px;padding:1px 8px;font-size:.72rem;font-weight:800}
 .ad-tab.on .num{background:rgba(255,255,255,.24)}
-.ad-body{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 
+.ad-body{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 .ad-stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 @media(min-width:640px){.ad-stat-grid{grid-template-columns:repeat(4,1fr)}}
 
@@ -191,6 +193,92 @@ const ADMIN_CSS=`
   .ad-row{flex-wrap:wrap}
   .ad-row .act-group{display:flex;gap:6px;margin-left:auto;width:100%;justify-content:flex-end}
   .ad-grid-3,.ad-grid-2{gap:12px}
+}
+
+/* ===== LASHA ADMIN PREMIUM UI/UX UPGRADE ===== */
+.ad{background:#f4f6fc;color:#14213d;min-height:100dvh}
+.ad-head{padding:24px 20px;background:radial-gradient(circle at 85% 10%, rgba(90,120,220,.35), transparent 35%),linear-gradient(120deg,#081735,#102c65 65%,#254b91)}
+.ad-head-row{max-width:1400px}
+.ad-logo{width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,#f5c451,#e4a51d);color:#10224d;border:none}
+.ad-head h1{font-size:1.65rem;letter-spacing:-.6px}
+.ad-head small{font-size:.82rem}
+.ad-tabs{padding:12px 20px;gap:9px;scrollbar-width:none;background:rgba(255,255,255,.96)}
+.ad-tab{padding:11px 17px;border:1px solid #e8edf6;transition:.2s ease}
+.ad-tab.on{background:linear-gradient(135deg,#244b9a,#10224d);box-shadow:0 5px 14px rgba(16,34,77,.2)}
+.ad-body{max-width:1400px;padding:24px 20px 50px}
+.ad-stat-grid{gap:16px}
+.ad-gstat{min-height:112px;border-radius:18px;padding:18px;box-shadow:0 5px 18px rgba(16,34,77,.10)}
+.ad-gstat .ic{width:52px;height:52px;border-radius:16px}
+.ad-gstat b{font-size:2rem}
+.ad-grid-3,.ad-grid-2{gap:18px;margin-top:20px}
+.ad-card{border:1px solid #e8edf5;border-radius:19px;padding:20px;box-shadow:0 4px 18px rgba(16,34,77,.045);transition:box-shadow .2s ease}
+.ad-card:hover{box-shadow:0 8px 24px rgba(16,34,77,.08)}
+.ad-card-head{margin-bottom:17px}
+.ad-card-head h3,.ad-card h3{font-size:1.05rem;letter-spacing:-.2px}
+.ad-mini{border-radius:15px;padding:13px 7px;background:#f7f9fd}
+.ad-mini b{font-size:1.45rem}
+.ad-row{padding:15px 5px;gap:13px}
+.ad-av{width:43px;height:43px;border:1px solid #e5eaf5}
+.ad-qa{min-height:47px;border-radius:13px;padding:13px 15px}
+.ad-promo{border-radius:19px;min-height:145px;background:radial-gradient(circle at 90% 20%,rgba(255,255,255,.15),transparent 30%),linear-gradient(120deg,#071735,#102e70)}
+.ad-btn,.ad-select{min-height:40px}
+.ad-search input{height:49px;border-radius:13px}
+.ad-form{gap:15px}
+.ad-form input,.ad-form textarea{border-radius:13px;padding:13px}
+.ad-filter{padding:9px 15px;transition:.2s ease}
+.ad-toast{bottom:calc(24px + env(safe-area-inset-bottom))}
+
+@media(min-width:900px){
+  .ad-body{padding:28px 24px 60px}
+  .ad-grid-3{grid-template-columns:1.15fr 1fr .9fr}
+  .ad-grid-2{grid-template-columns:1fr 1fr}
+}
+
+@media(max-width:899px) and (min-width:561px){
+  .ad-grid-3{grid-template-columns:1fr 1fr}
+  .ad-grid-3 > :last-child{grid-column:1 / -1}
+}
+
+@media(max-width:560px){
+  .ad-head{padding:18px 14px}
+  .ad-head h1{font-size:1.25rem}
+  .ad-head small{font-size:.72rem;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+  .ad-logo{width:43px;height:43px}
+  .ad-tabs{padding:10px 12px;gap:7px}
+  .ad-tab{padding:10px 13px;font-size:.82rem}
+  .ad-body{padding:15px 12px 35px}
+  .ad-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .ad-gstat{min-height:100px;padding:12px;gap:9px;border-radius:15px}
+  .ad-gstat .ic{width:37px;height:37px;border-radius:11px}
+  .ad-gstat b{font-size:1.55rem}
+  .ad-gstat .lbl{font-size:.67rem}
+  .ad-gstat .trend{font-size:.65rem}
+  .ad-grid-3,.ad-grid-2{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:13px}
+  .ad-card{padding:15px;border-radius:16px;min-width:0}
+  .ad-card-head h3,.ad-card h3{font-size:.95rem}
+  .ad-sponsor-grid{gap:7px}
+  .ad-mini{padding:10px 5px}
+  .ad-mini small{font-size:.55rem}
+  .ad-mini b{font-size:1.2rem}
+  .ad-row{gap:9px;padding:12px 2px}
+  .ad-row .grow{min-width:0}
+  .ad-row b{font-size:.88rem}
+  .ad-row small{font-size:.72rem}
+  .ad-qa{min-height:46px;font-size:.85rem}
+  .ad-promo{min-height:125px;padding:15px}
+  .ad-promo .cup{font-size:2rem}
+  .ad-btn{font-size:.78rem;padding:0 9px}
+  .ad-select{max-width:145px;font-size:.77rem}
+  .ad-tour-right{gap:5px}
+  .ad-date{font-size:.65rem}
+  .ad-form input,.ad-form textarea{font-size:16px}
+  .ad-search input{font-size:16px}
+}
+
+.ad button:focus-visible,.ad a:focus-visible,.ad input:focus-visible,.ad select:focus-visible{outline:3px solid #7c9cf5;outline-offset:3px}
+.ad button:active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){
+  .ad *,.ad *::before,.ad *::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
 `;
 
@@ -408,7 +496,6 @@ export default function Admin(){
   </div>);
 }
 
-/* ================= OVERVIEW (NEW DASHBOARD DESIGN) ================= */
 function Overview({stats,users,comps,logs,spStats,spBusy,onRefresh,onNav,t}:{
   stats:{users:number;tournaments:number;notifications:number;recentUsers:number;recentComps:number};
   users:Us[];comps:Cp[];logs:Lg[];
@@ -583,7 +670,7 @@ function MiniStat({tone,icon,bg,label,value}:{tone:"p"|"b"|"g";icon:string;bg:st
 function Competitions({list,q,setQ,onStatus,t}:{list:Cp[];q:string;setQ:(s:string)=>void;onStatus:(c:Cp,v:string)=>void;t:Record<string,string>}){
   return (
     <div className="ad-card">
-      <h3><Ico d={I.trophy} s={18}/>{t.compsTab}<span className="cnt" style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{list.length}</span></h3>
+      <h3><Ico d={I.trophy} s={18}/>{t.compsTab}<span style={{marginLeft:"auto",background:"#eef2fb",color:"#10224d",fontSize:".78rem",fontWeight:800,borderRadius:999,padding:"2px 10px"}}>{list.length}</span></h3>
       <div className="ad-search">
         <span className="ic"><Ico d={I.search} s={18}/></span>
         <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search competition or organizer…"/>
@@ -761,4 +848,4 @@ function Denied(){
       <p style={{color:"#64748b",margin:0,fontWeight:600}}>You don't have permission to open this page.</p>
     </div>
   </div>;
-    }
+}
