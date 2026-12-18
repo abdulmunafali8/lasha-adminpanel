@@ -403,6 +403,45 @@ export default function Admin(){
   };
   useEffect(()=>{if(enabled&&tab==="h")reloadSponsors()},[enabled,tab,comps.length]);
 
+  // ====== DUK HOOKS DIN SUNA NAN KAFIN EARLY RETURN ======
+  const activeUsers=useMemo(()=>users.filter(u=>!u.deleted),[users]);
+
+  const regions=useMemo(()=>{
+    const m=new Map<string,number>();
+    activeUsers.forEach(u=>{if(u.region)m.set(u.region,(m.get(u.region)||0)+1)});
+    return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(([r])=>r);
+  },[activeUsers]);
+
+  const filteredUsers=useMemo(()=>{
+    let list=activeUsers.filter(u=>{
+      if(roleF==="suspended"){if(!u.suspended)return false}
+      else if(roleF!=="all"){if(u.role!==roleF||u.suspended)return false}
+      else if(u.suspended)return false;
+      if(userRegion&&u.region!==userRegion)return false;
+      if(qU.trim()){
+        const ql=qU.toLowerCase();
+        if(!((u.name||"").toLowerCase().includes(ql)||(u.email||"").toLowerCase().includes(ql)||(u.region||"").toLowerCase().includes(ql)))return false;
+      }
+      return true;
+    });
+    if(userSort==="name")list=[...list].sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+    return list;
+  },[activeUsers,roleF,userRegion,qU,userSort]);
+
+  const filteredComps=useMemo(()=>{
+    let list=comps.filter(c=>{
+      if(compF!=="all"&&((c.status as string)||"prep")!==compF)return false;
+      if(qC.trim()){
+        const ql=qC.toLowerCase();
+        if(!((c.name||"").toLowerCase().includes(ql)||(c.organizerName||"").toLowerCase().includes(ql)))return false;
+      }
+      return true;
+    });
+    if(compS==="followers")list=[...list].sort((a,b)=>(b.followers?.length||0)-(a.followers?.length||0));
+    else if(compS==="views")list=[...list].sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0));
+    return list;
+  },[comps,compF,qC,compS]);
+
   if(user===undefined||ok===null)return <div className="ad"><Skeleton/></div>;
   if(!user||!ok)return <div className="ad"><Denied/></div>;
 
@@ -465,43 +504,6 @@ export default function Admin(){
     });
   };
   const delN=(n:Nt)=>run(async()=>{if(!confirm(t.sure||"Delete?"))return;await deleteDoc(doc(db,"notifications",n.id));await log("aDel",n.title)});
-
-  const activeUsers=users.filter(u=>!u.deleted);
-  const regions=useMemo(()=>{
-    const m=new Map<string,number>();
-    activeUsers.forEach(u=>{if(u.region)m.set(u.region,(m.get(u.region)||0)+1)});
-    return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(([r])=>r);
-  },[users]);
-
-  const filteredUsers=useMemo(()=>{
-    let list=activeUsers.filter(u=>{
-      if(roleF==="suspended"){if(!u.suspended)return false}
-      else if(roleF!=="all"){if(u.role!==roleF||u.suspended)return false}
-      else if(u.suspended)return false;
-      if(userRegion&&u.region!==userRegion)return false;
-      if(qU.trim()){
-        const ql=qU.toLowerCase();
-        if(!((u.name||"").toLowerCase().includes(ql)||(u.email||"").toLowerCase().includes(ql)||(u.region||"").toLowerCase().includes(ql)))return false;
-      }
-      return true;
-    });
-    if(userSort==="name")list=[...list].sort((a,b)=>(a.name||"").localeCompare(b.name||""));
-    return list;
-  },[activeUsers,roleF,userRegion,qU,userSort]);
-
-  const filteredComps=useMemo(()=>{
-    let list=comps.filter(c=>{
-      if(compF!=="all"&&((c.status as string)||"prep")!==compF)return false;
-      if(qC.trim()){
-        const ql=qC.toLowerCase();
-        if(!((c.name||"").toLowerCase().includes(ql)||(c.organizerName||"").toLowerCase().includes(ql)))return false;
-      }
-      return true;
-    });
-    if(compS==="followers")list=[...list].sort((a,b)=>(b.followers?.length||0)-(a.followers?.length||0));
-    else if(compS==="views")list=[...list].sort((a,b)=>(Number(b.views)||0)-(Number(a.views)||0));
-    return list;
-  },[comps,compF,qC,compS]);
 
   const targetMatches=targetQ.trim()
     ?activeUsers.filter(u=>{const ql=targetQ.toLowerCase();return !u.suspended&&((u.name||"").toLowerCase().includes(ql)||(u.email||"").toLowerCase().includes(ql))}).slice(0,8)
@@ -1126,4 +1128,4 @@ function Denied(){
       <p style={{color:"#64748b",margin:0,fontWeight:600}}>You don't have permission to open this page.</p>
     </div>
   </div>;
-  }
+}
