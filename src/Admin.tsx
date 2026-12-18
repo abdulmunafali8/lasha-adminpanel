@@ -315,6 +315,7 @@ const I={
   download:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
   chart:"M3 3v18h18M7 14l4-4 4 4 5-8",
   users2:"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+  globe:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z",
 };
 
 if(typeof document!=="undefined"&&!document.getElementById("ad-css")){
@@ -1125,4 +1126,4 @@ function Denied(){
       <p style={{color:"#64748b",margin:0,fontWeight:600}}>You don't have permission to open this page.</p>
     </div>
   </div>;
-}
+  }
