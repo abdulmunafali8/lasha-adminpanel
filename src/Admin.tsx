@@ -337,7 +337,7 @@ const ADMIN_CSS=`
 @media(prefers-reduced-motion:reduce){.ad *,.ad *::before,.ad *::after{transition-duration:.01ms!important}}
 
 /* ===== Mobile refinement V2 ===== */
-@media(max-width:700px){
+@media(max-width:1024px){
   .ad{min-height:100dvh}
   .ad-tabs{
     position:fixed;left:0;right:0;top:auto;bottom:0;z-index:1000;
