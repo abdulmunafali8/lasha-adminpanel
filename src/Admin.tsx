@@ -379,6 +379,40 @@ const ADMIN_CSS=`
   .ad input,.ad textarea,.ad select{font-size:16px}
 }
 
+/* User management: clear, touch-friendly mobile cards */
+@media(max-width:560px){
+  .ad-user-row{
+    display:grid;
+    grid-template-columns:42px minmax(0,1fr);
+    align-items:center;
+    gap:10px 11px;
+    padding:14px 2px;
+    border-bottom:1px solid #e8edf5;
+  }
+  .ad-user-row>.ad-av{grid-column:1;grid-row:1;width:42px;height:42px}
+  .ad-user-row>.grow{grid-column:2;grid-row:1;min-width:0;width:100%;gap:4px}
+  .ad-user-row>.grow b{font-size:.94rem;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+  .ad-user-row>.grow small{font-size:.78rem;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
+  .ad-user-row>.act-group{
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 42px 42px;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    margin:0;
+  }
+  .ad-user-row>.act-group .ad-select{width:100%;max-width:none;min-width:0;height:42px;font-size:14px;padding-left:11px}
+  .ad-user-row>.act-group .ad-btn.icon{width:42px;height:42px;min-height:42px;padding:0;justify-content:center}
+  .ad-user-row>.act-group .ad-badge{justify-self:start}
+}
+@media(max-width:360px){
+  .ad-user-row{gap:9px 8px}
+  .ad-user-row>.act-group{grid-template-columns:minmax(0,1fr) 40px 40px;gap:6px}
+  .ad-user-row>.act-group .ad-btn.icon{width:40px;height:40px;min-height:40px}
+}
+
+
 `;
 
 const Ico=({d,s=20}:{d:string;s?:number})=><svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>;
@@ -817,7 +851,7 @@ function Overview({stats,users,comps,logs,spStats,spBusy,onRefresh,onNav,t}:{
             <div className="ad-list">{users.slice(0,4).map(u=>{
               const roleCls=u.role==="organizer"?"role-organizer":u.role==="superadmin"?"role-superadmin":u.role==="viewer"?"role-viewer":"role-player";
               return (
-                <div key={u.id} className="ad-row">
+                <div key={u.id} className="ad-row ad-user-row">
                   <span className="ad-av">{(u.name||"?").slice(0,2).toUpperCase()}</span>
                   <div className="grow">
                     <b>{u.name}</b>
