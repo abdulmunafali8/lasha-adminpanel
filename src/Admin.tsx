@@ -336,6 +336,49 @@ const ADMIN_CSS=`
 }
 @media(prefers-reduced-motion:reduce){.ad *,.ad *::before,.ad *::after{transition-duration:.01ms!important}}
 
+/* ===== Mobile refinement V2 ===== */
+@media(max-width:700px){
+  .ad{min-height:100dvh}
+  .ad-tabs{
+    position:fixed;left:0;right:0;top:auto;bottom:0;z-index:1000;
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
+    padding:7px 5px calc(7px + env(safe-area-inset-bottom));
+    overflow:visible;background:#fff;border:0;border-top:1px solid #e3e8f2;
+    box-shadow:0 -5px 22px rgba(16,34,77,.12)
+  }
+  .ad-tab{
+    min-width:0;min-height:54px;padding:5px 1px;border:0;border-radius:11px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;font-size:0;line-height:1;box-shadow:none
+  }
+  .ad-tab svg{width:19px;height:19px;flex:none}
+  .ad-tab::after{display:block;color:#64748b;font-size:9px;line-height:1.1;font-weight:800;white-space:nowrap}
+  .ad-tab:nth-child(1)::after{content:"Home"}
+  .ad-tab:nth-child(2)::after{content:"Events"}
+  .ad-tab:nth-child(3)::after{content:"Users"}
+  .ad-tab:nth-child(4)::after{content:"Alerts"}
+  .ad-tab:nth-child(5)::after{content:"Support"}
+  .ad-tab:nth-child(6)::after{content:"Logs"}
+  .ad-tab.on{background:#eef2fb;color:#10224d;box-shadow:none}
+  .ad-tab.on::after{color:#10224d}
+  .ad-tab .num,.ad-tab .red{position:absolute;top:1px;right:8%;min-width:15px;padding:2px 4px;font-size:9px;line-height:1.1}
+  .ad-body{padding:14px 12px calc(94px + env(safe-area-inset-bottom));overflow-x:clip}
+  .ad-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .ad-gstat{min-width:0;padding:12px 9px;gap:8px}
+  .ad-grid-2,.ad-grid-3{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ad-card{min-width:0;padding:14px}
+  .ad-chart{height:154px;min-height:154px;gap:5px;padding:12px 4px 8px}
+  .ad-chart-col{min-width:0;min-height:0}
+  .ad-chart-bars{min-height:96px;align-items:flex-end}
+  .ad-chart-bars .bar{min-height:8px;max-width:18px}
+  .ad-chart-col span{font-size:.7rem}
+  .ad-chart-legend{flex-wrap:wrap;gap:12px;padding-top:10px}
+  .ad-donut-wrap{width:min(48vw,176px);height:min(48vw,176px);min-width:132px;min-height:132px}
+  .ad-donut-legend{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;font-size:.78rem}
+  .ad-donut-legend>div{min-width:0;overflow-wrap:anywhere}
+  .ad input,.ad textarea,.ad select{font-size:16px}
+}
+
 `;
 
 const Ico=({d,s=20}:{d:string;s?:number})=><svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d}/></svg>;
