@@ -15,8 +15,17 @@ function myTeam(id){return isMod(id)?comp(id).mods[request.auth.uid].get('team',
 
 match /users/{uid}{
   allow read:if request.auth!=null&&(request.auth.uid==uid||admin());
-  allow create:if request.auth!=null&&request.auth.uid==uid&&request.resource.data.role in ['organizer','player','viewer'];
-  allow update:if request.auth!=null&&((request.auth.uid==uid&&request.resource.data.role==resource.data.role)||admin());
+  allow create:if request.auth!=null
+    &&request.auth.uid==uid
+    &&request.resource.data.role in ['organizer','player','viewer']
+    &&!request.resource.data.keys().hasAny(['suspended','deleted']);
+  // Users may edit their own profile, but cannot change protected account controls.
+  allow update:if request.auth!=null&&(
+    (request.auth.uid==uid
+      &&request.resource.data.role==resource.data.role
+      &&request.resource.data.diff(resource.data).affectedKeys().hasNone(['suspended','deleted']))
+    ||admin()
+  );
   allow delete:if admin();
 
   match /sponsors/{s}{
