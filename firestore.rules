@@ -1,121 +1,204 @@
-rules_version='2';
-service cloud.firestore{
-match /databases/{d}/documents{
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-function admin(){
-  return request.auth!=null
-    &&exists(/databases/$(d)/documents/users/$(request.auth.uid))
-    &&get(/databases/$(d)/documents/users/$(request.auth.uid)).data.role=='superadmin';
-}
-function comp(id){return get(/databases/$(d)/documents/competitions/$(id)).data;}
-function owns(id){return request.auth!=null&&(comp(id).ownerId==request.auth.uid||admin());}
-function isMod(id){return request.auth!=null&&request.auth.uid in comp(id).get('mods',{});}
-function mp(id,k){return isMod(id)&&comp(id).mods[request.auth.uid].get(k,false)==true;}
-function myTeam(id){return isMod(id)?comp(id).mods[request.auth.uid].get('team',null):null;}
-
-match /users/{uid}{
-  allow read:if request.auth!=null&&(request.auth.uid==uid||admin());
-  allow create:if request.auth!=null
-    &&request.auth.uid==uid
-    &&request.resource.data.role in ['organizer','player','viewer']
-    &&!request.resource.data.keys().hasAny(['suspended','deleted']);
-  // Users may edit their own profile, but cannot change protected account controls.
-  allow update:if request.auth!=null&&(
-    (request.auth.uid==uid
-      &&request.resource.data.role==resource.data.role
-      &&request.resource.data.diff(resource.data).affectedKeys().hasNone(['suspended','deleted']))
-    ||admin()
-  );
-  allow delete:if admin();
-
-  match /sponsors/{s}{
-    allow read:if true;
-    allow write:if request.auth!=null&&request.auth.uid==uid;
-  }
-}
-
-match /competitions/{id}{
-  allow read:if true;
-  allow create:if request.auth!=null&&request.resource.data.ownerId==request.auth.uid&&get(/databases/$(d)/documents/users/$(request.auth.uid)).data.role in ['organizer','superadmin'];
-  allow update:if request.auth!=null&&(resource.data.ownerId==request.auth.uid||admin());
-  allow update:if mp(id,'tournament')&&!request.resource.data.diff(resource.data).affectedKeys().hasAny(['mods','ownerId','followers','followerInfo','views']);
-  allow update:if request.auth!=null
-    &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followers','followerInfo'])
-    &&request.resource.data.followers.size()<=resource.data.followers.size()+1;
-  allow update:if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])&&request.resource.data.views==resource.data.get('views',0)+1;
-  allow delete:if request.auth!=null&&resource.data.ownerId==request.auth.uid;
-
-  match /messages/{m}{
-    allow read:if true;
-    allow create:if request.auth!=null&&request.resource.data.uid==request.auth.uid&&request.resource.data.text.size()>0&&request.resource.data.text.size()<=500;
-    allow delete:if request.auth!=null&&resource.data.uid==request.auth.uid;
-  }
-
-  match /matches/{mt}{
-    allow update:if request.auth!=null&&resource.data.status!='done'
-      &&(mp(id,'result')||(myTeam(id)!=null&&(resource.data.homeId==myTeam(id)||resource.data.awayId==myTeam(id))));
-  }
-
-  match /posts/{p}{
-    allow create,delete:if mp(id,'media');
-    allow update:if request.auth!=null
-      &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes','cc'])
-      &&request.resource.data.get('likes',[]).size()<=resource.data.get('likes',[]).size()+1
-      &&request.resource.data.get('cc',0)<=resource.data.get('cc',0)+1;
-
-    match /comments/{cm}{
-      allow read:if true;
-      allow create:if request.auth!=null
-        &&request.resource.data.uid==request.auth.uid
-        &&request.resource.data.text.size()>0&&request.resource.data.text.size()<=500
-        &&comp(id).get('allowComments',true)!=false;
-      allow delete:if request.auth!=null&&(resource.data.uid==request.auth.uid||owns(id)||mp(id,'media'));
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
     }
-  }
+    function userExists(uid) { return exists(userPath(uid)); }
+    function admin() {
+      return signedIn() && userExists(request.auth.uid)
+        && get(userPath(request.auth.uid)).data.role == 'superadmin'
+        && get(userPath(request.auth.uid)).data.get('suspended', false) != true
+        && get(userPath(request.auth.uid)).data.get('deleted', false) != true;
+    }
+    function activeUser() {
+      return signedIn() && userExists(request.auth.uid)
+        && get(userPath(request.auth.uid)).data.get('suspended', false) != true
+        && get(userPath(request.auth.uid)).data.get('deleted', false) != true;
+    }
+    function compPath(id) {
+      return /databases/$(database)/documents/competitions/$(id);
+    }
+    function comp(id) { return get(compPath(id)).data; }
+    function owns(id) {
+      return signedIn() && exists(compPath(id))
+        && (comp(id).ownerId == request.auth.uid || admin());
+    }
+    function isMod(id) {
+      return signedIn() && exists(compPath(id))
+        && request.auth.uid in comp(id).get('mods', {});
+    }
+    function mp(id, permission) {
+      return isMod(id)
+        && comp(id).mods[request.auth.uid].get(permission, false) == true;
+    }
+    function myTeam(id) {
+      return isMod(id) ? comp(id).mods[request.auth.uid].get('team', null) : null;
+    }
 
-  match /registrations/{r}{
-    allow create:if comp(id).get('regOpen',false)==true;
-  }
+    match /users/{uid} {
+      allow read: if isMe(uid) || admin();
 
-  match /sponsors/{s}{
-    allow read:if true;
-    allow write:if request.auth!=null&&(owns(id)||mp(id,'tournament'));
-  }
+      // Public sign-up can create only ordinary accounts. Organizer access is assigned by admin.
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasAll(['role'])
+        && request.resource.data.role in ['player', 'viewer']
+        && !request.resource.data.keys().hasAny(['suspended', 'deleted']);
 
-  match /polls/{p}{
-    allow read:if true;
-    allow write:if request.auth!=null&&(owns(id)||mp(id,'tournament'));
-  }
+      allow update: if admin()
+        || (isMe(uid)
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.get('suspended', false) == resource.data.get('suspended', false)
+          && request.resource.data.get('deleted', false) == resource.data.get('deleted', false)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'photoURL', 'country', 'region', 'phone', 'updatedAt', 'displayName']));
+      allow delete: if admin();
 
-  match /{sub}/{doc}{
-    allow read:if sub!='registrations'||owns(id)||mp(id,'tournament');
-    allow write:if request.auth!=null&&(owns(id)||mp(id,'tournament'));
+      match /sponsors/{sponsorId} {
+        allow read: if true;
+        allow create, update, delete: if isMe(uid) || admin();
+      }
+    }
+
+    match /competitions/{id} {
+      allow read: if true;
+      allow create: if activeUser()
+        && request.resource.data.ownerId == request.auth.uid
+        && get(userPath(request.auth.uid)).data.role == 'organizer';
+      allow update: if owns(id)
+        || (mp(id, 'tournament')
+          && !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['mods', 'ownerId', 'followers', 'followerInfo', 'views']));
+      allow delete: if owns(id);
+
+      // Public discussion messages; only the author or competition manager can remove one.
+      match /messages/{messageId} {
+        allow read: if true;
+        allow create: if activeUser()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500;
+        allow delete: if activeUser()
+          && (resource.data.uid == request.auth.uid || owns(id) || mp(id, 'tournament'));
+      }
+
+      match /matches/{matchId} {
+        allow read: if true;
+        allow update: if activeUser() && resource.data.status != 'done'
+          && (mp(id, 'result')
+            || (myTeam(id) != null
+              && (resource.data.homeId == myTeam(id) || resource.data.awayId == myTeam(id))))
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['homeScore', 'awayScore', 'status', 'winnerId', 'result', 'updatedAt']);
+      }
+
+      match /posts/{postId} {
+        allow read: if true;
+        allow create, delete: if mp(id, 'media');
+        // Likes/comments counters are deliberately not client-writable; use a trusted backend.
+        allow update: if mp(id, 'media');
+
+        match /comments/{commentId} {
+          allow read: if true;
+          allow create: if activeUser()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.text is string
+            && request.resource.data.text.size() > 0
+            && request.resource.data.text.size() <= 500
+            && comp(id).get('allowComments', true) != false;
+          allow delete: if activeUser()
+            && (resource.data.uid == request.auth.uid || owns(id) || mp(id, 'media'));
+        }
+      }
+
+      match /registrations/{registrationId} {
+        allow read: if owns(id) || mp(id, 'tournament')
+          || (activeUser() && resource.data.uid == request.auth.uid);
+        allow create: if activeUser()
+          && comp(id).get('regOpen', false) == true
+          && request.resource.data.uid == request.auth.uid;
+        allow update, delete: if owns(id) || mp(id, 'tournament');
+      }
+
+      match /sponsors/{sponsorId} {
+        allow read: if true;
+        allow create, update, delete: if owns(id) || mp(id, 'tournament');
+      }
+
+      match /polls/{pollId} {
+        allow read: if true;
+        allow create, update, delete: if owns(id) || mp(id, 'tournament');
+      }
+
+      // Default handling for other direct competition subcollections.
+      // Specific matches above still apply; Firestore combines matching allows with OR.
+      match /{subcollection}/{documentId} {
+        allow read: if subcollection != 'registrations'
+          && (owns(id) || mp(id, 'tournament'));
+        allow create, update, delete: if owns(id) || mp(id, 'tournament');
+      }
+    }
+
+    match /supportChats/{uid} {
+      allow read: if isMe(uid) || admin();
+      allow create: if isMe(uid) && request.resource.data.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'photo', 'lastText', 'lastAt',
+          'userUnread', 'adminUnread', 'needsHuman', 'human', 'humanAt'
+        ]);
+      allow update: if admin()
+        || (isMe(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'email', 'photo', 'lastText', 'lastAt', 'userUnread', 'adminUnread', 'needsHuman', 'human', 'humanAt']));
+      allow delete: if admin();
+
+      match /messages/{messageId} {
+        allow read: if isMe(uid) || admin();
+        allow create: if activeUser() && (
+          (isMe(uid) && request.resource.data.from == 'user'
+            && request.resource.data.uid == uid)
+          || (admin() && request.resource.data.from == 'admin')
+        )
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 5000;
+        allow delete: if admin();
+      }
+    }
+
+    match /organizers/{uid} {
+      allow read: if true;
+      allow create, update, delete: if admin();
+    }
+
+    match /activity/{activityId} {
+      allow read: if true;
+      allow create: if admin();
+      allow update, delete: if admin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if admin()
+        || (activeUser()
+          && (resource.data.get('targetIds', []) == []
+            || request.auth.uid in resource.data.get('targetIds', [])));
+      allow create: if admin()
+        && request.resource.data.keys().hasAll(['title', 'body', 'authorId', 'createdAt', 'targetIds'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.targetIds is list;
+      allow update, delete: if admin();
+    }
+
+    match /adminLogs/{logId} {
+      allow read, create: if admin();
+      allow update, delete: if false;
+    }
+
+    // All documents not explicitly covered above are denied by default.
   }
 }
-
-match /supportChats/{uid}{
-  allow read:if request.auth!=null&&(request.auth.uid==uid||admin());
-  allow create:if request.auth!=null&&request.auth.uid==uid&&request.resource.data.uid==uid;
-  allow update:if request.auth!=null&&(request.auth.uid==uid||admin());
-  allow delete:if admin();
-  match /messages/{m}{
-    allow read:if request.auth!=null&&(request.auth.uid==uid||admin());
-    allow create:if request.auth!=null
-      &&((request.auth.uid==uid&&(request.resource.data.from=='user'||request.resource.data.from=='bot'))||(admin()&&request.resource.data.from=='admin'))
-      &&request.resource.data.text is string&&request.resource.data.text.size()>0&&request.resource.data.text.size()<=5000;
-    allow delete:if admin();
-  }
-}
-
-match /organizers/{id}{
-  allow read:if true;
-  allow write:if request.auth!=null&&(request.auth.uid==id||admin());
-  allow update:if request.auth!=null
-    &&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followers'])
-    &&request.resource.data.followers.size()<=resource.data.get('followers',[]).size()+1;
-}
-match /activity/{id}{allow read:if true;allow create:if request.auth!=null;}
-match /notifications/{id}{allow read:if true;allow create,delete:if admin();}
-match /adminLogs/{id}{allow read,create:if admin();}
-
-}}
