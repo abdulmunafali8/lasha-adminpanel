@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from "react";
 import {onAuthStateChanged,User} from "firebase/auth";
-import {collection,query,orderBy,limit} from "firebase/firestore";
+import {collection,query,orderBy,limit,where} from "firebase/firestore";
 import {auth,db} from "./firebase";
 import {useRelevantIds} from "./useRelevant";
 import {useLang} from "./i18n";
@@ -15,8 +15,11 @@ const [user,setUser]=useState<User|null|undefined>(undefined);
 useEffect(()=>onAuthStateChanged(auth,u=>setUser(u)),[]);
 const rel=useRelevantIds(user?.uid);
 const mine=act.d.filter(a=>rel.ids.has(a.competitionId)).slice(0,40);
-const r=useLive<{id:string;title:string;body:string;createdAt?:{toMillis():number};targetUid?:string|null;targetIds?:string[]|null}>(
-  useMemo(()=>query(collection(db,"notifications"),orderBy("createdAt","desc"),limit(30)),[])
+const personalNotifs=useLive<{id:string;title:string;body:string;createdAt?:{toMillis():number};targetIds?:string[]}>(
+  useMemo(()=>user?.uid?query(collection(db,"notifications"),where("targetIds","array-contains",user.uid),orderBy("createdAt","desc"),limit(30)):null,[user?.uid])
+);
+const globalNotifs=useLive<{id:string;title:string;body:string;createdAt?:{toMillis():number};targetIds?:string[]}>(
+  useMemo(()=>user?query(collection(db,"notifications"),where("targetIds","==",[]),orderBy("createdAt","desc"),limit(30)):null,[user])
 );
 const when=(ms:number)=>{const m=Math.floor((Date.now()-ms)/60000);return m<1?t.now:m<60?`${m} ${t.min} ${t.ago}`:m<1440?`${Math.floor(m/60)} ${t.hr} ${t.ago}`:new Date(ms).toLocaleString()};
 
