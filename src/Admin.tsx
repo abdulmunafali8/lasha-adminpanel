@@ -623,9 +623,9 @@ export default function Admin(){
       else if(notifTarget==="region")targetIds=users.filter(u=>u.region===notifRegion&&!u.suspended&&!u.deleted).map(u=>u.id);
       if(targetIds&&targetIds.length===0){flash("No matching users",true);return}
       const data:Record<string,unknown>={
-        title:nt.trim(),body:nb.trim(),authorId:user.uid,createdAt:serverTimestamp()
+        title:nt.trim(),body:nb.trim(),authorId:user.uid,createdAt:serverTimestamp(),
+        targetIds:targetIds??[]
       };
-      if(targetIds)data.targetIds=targetIds;
       await addDoc(collection(db,"notifications"),data);
       await log(notifTarget==="global"?"aNotify":"aNotifyOne",notifTarget==="global"?nt.trim():`${notifTarget} → ${targetIds?.length||0}`);
       setNt("");setNb("");setTargetUid("");setTargetQ("");
