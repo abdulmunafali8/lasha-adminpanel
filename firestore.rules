@@ -144,30 +144,54 @@ service cloud.firestore {
     }
 
     match /supportChats/{uid} {
+      // Each signed-in user can access only their own support thread.
+      // Superadmins can list and manage all support threads.
       allow read: if isMe(uid) || admin();
-      allow create: if isMe(uid) && request.resource.data.uid == uid
+
+      allow create: if activeUser()
+        && isMe(uid)
+        && request.resource.data.uid == uid
         && request.resource.data.keys().hasOnly([
           'uid', 'name', 'email', 'photo', 'lastText', 'lastAt',
           'userUnread', 'adminUnread', 'needsHuman', 'human', 'humanAt'
         ]);
+
       allow update: if admin()
-        || (isMe(uid)
+        || (activeUser()
+          && isMe(uid)
           && request.resource.data.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['name', 'email', 'photo', 'lastText', 'lastAt', 'userUnread', 'adminUnread', 'needsHuman', 'human', 'humanAt']));
+            .hasOnly([
+              'name', 'email', 'photo', 'lastText', 'lastAt',
+              'userUnread', 'adminUnread', 'needsHuman', 'human', 'humanAt'
+            ]));
+
       allow delete: if admin();
 
       match /messages/{messageId} {
         allow read: if isMe(uid) || admin();
-        allow create: if activeUser() && (
-          (isMe(uid) && request.resource.data.from == 'user'
-            && request.resource.data.uid == uid)
-          || (admin() && request.resource.data.from == 'admin')
-        )
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 5000;
-        allow delete: if admin();
+
+        // User messages and AI bot replies are written under that user's own UID.
+        // Admin replies are written only by an authenticated superadmin.
+        allow create: if activeUser()
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 5000
+          && (
+            (
+              isMe(uid)
+              && request.resource.data.uid == uid
+              && request.resource.data.from in ['user', 'bot']
+            )
+            ||
+            (
+              admin()
+              && request.resource.data.from == 'admin'
+              && request.resource.data.uid == request.auth.uid
+            )
+          );
+
+        allow update, delete: if admin();
       }
     }
 
